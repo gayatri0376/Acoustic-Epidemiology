@@ -149,18 +149,71 @@ export async function registerUser(registrationData) {
 }
 
 /**
- * Uploads audio recording via multipart/form-data with token authorization
+ * Uploads audio recording via multipart/form-data with token authorization.
+ * Accepts either a pre-constructed FormData or a File/Blob with optional metadata dict.
  */
-export async function uploadAudioRecording(formData, token) {
+export async function uploadAudioRecording(formDataOrFile, metadataOrToken, explicitToken) {
   const url = `${API_BASE_URL.replace(/\/+$/, '')}/api/v1/recordings/`;
   try {
+    let formData;
+    let token;
+
+    if (formDataOrFile instanceof FormData) {
+      formData = formDataOrFile;
+      token = metadataOrToken;
+    } else {
+      formData = new FormData();
+      formData.append('audio_file', formDataOrFile);
+      if (metadataOrToken && typeof metadataOrToken === 'object') {
+        if (metadataOrToken.anatomical_location) {
+          formData.append('anatomical_location', metadataOrToken.anatomical_location);
+        }
+        if (metadataOrToken.patient_age_group) {
+          formData.append('patient_age_group', metadataOrToken.patient_age_group);
+        }
+        if (metadataOrToken.patient_pseudo_id) {
+          formData.append('patient_pseudo_id', metadataOrToken.patient_pseudo_id);
+        }
+      }
+      token = explicitToken;
+    }
+
     const response = await fetch(url, {
       method: 'POST',
       headers: getAuthHeaders(token, true),
       body: formData,
     });
-    const data = await response.json();
-    return { success: response.ok, data, statusCode: response.status };
+
+    let data = null;
+    try { data = await response.json(); } catch { /* non-JSON */ }
+
+    if (!response.ok) {
+      // Build a human-readable error from whatever Django returned
+      let errorMsg = `HTTP ${response.status}`;
+      if (response.status === 401) {
+        errorMsg = 'Not logged in. Please log out and log back in, then try again.';
+      } else if (response.status === 403) {
+        errorMsg = 'Permission denied. Your account does not have upload rights.';
+      } else if (data) {
+        // DRF field-level errors: { audio_file: ["msg"] }
+        const fieldError = data?.audio_file?.[0] || data?.non_field_errors?.[0];
+        const detailError = data?.detail || data?.error || data?.message;
+        // Collect all string errors from first-level fields
+        const allErrors = Object.values(data || {}).flat().filter(v => typeof v === 'string').join(' | ');
+        errorMsg = fieldError || detailError || allErrors || `Upload failed (${response.status})`;
+      }
+      console.error('[uploadAudioRecording] Failed:', response.status, JSON.stringify(data));
+      return { success: false, data: null, rawData: data, statusCode: response.status, error: errorMsg };
+    }
+
+    const recording = data?.recording || data;
+    return { 
+      success: true, 
+      data: recording, 
+      rawData: data, 
+      statusCode: response.status,
+      error: null
+    };
   } catch (err) {
     return { success: false, error: err.message };
   }

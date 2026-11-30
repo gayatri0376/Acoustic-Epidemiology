@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { 
   UploadCloud, 
   FileAudio, 
@@ -6,17 +6,19 @@ import {
   AlertTriangle, 
   Sparkles, 
   X, 
-  Loader2,
-  ChevronDown,
-  ChevronUp,
-  RefreshCw,
-  CheckCircle2,
-  ShieldCheck,
-  Stethoscope,
-  Activity
+  ChevronDown, 
+  ChevronUp, 
+  RefreshCw, 
+  CheckCircle2, 
+  ShieldCheck, 
+  Stethoscope, 
+  Activity,
+  Mic,
+  Radio
 } from 'lucide-react';
 import AudioPlayer from './AudioPlayer';
 import WaveformMotif from './common/WaveformMotif';
+import LiveAuscultationRecorder from './LiveAuscultationRecorder';
 import { 
   uploadAudioRecording, 
   requestPrediction, 
@@ -41,12 +43,12 @@ const ANATOMICAL_SITES = [
   { value: 'ANTERIOR_UPPER_LEFT', label: 'Anterior Upper Left' },
   { value: 'ANTERIOR_LOWER_RIGHT', label: 'Anterior Lower Right' },
   { value: 'ANTERIOR_LOWER_LEFT', label: 'Anterior Lower Left' },
-  { value: 'POSTERIOR_UPPER_RIGHT', label: 'Posterior Upper Right' },
-  { value: 'POSTERIOR_UPPER_LEFT', label: 'Posterior Upper Left' },
+  { value: 'POSTERIOR_UPPER_RIGHT', label: 'P3: Right Posterior Lung' },
+  { value: 'POSTERIOR_UPPER_LEFT', label: 'P1: Left Posterior Lung' },
   { value: 'POSTERIOR_LOWER_RIGHT', label: 'Posterior Lower Right' },
   { value: 'POSTERIOR_LOWER_LEFT', label: 'Posterior Lower Left' },
-  { value: 'LATERAL_RIGHT', label: 'Lateral Right' },
-  { value: 'LATERAL_LEFT', label: 'Lateral Left' },
+  { value: 'LATERAL_RIGHT', label: 'P4: Right Lateral Chest' },
+  { value: 'LATERAL_LEFT', label: 'P2: Left Lateral Chest' },
 ];
 
 const AGE_GROUPS = [
@@ -63,15 +65,17 @@ export default function AudioAnalysisSection({
   onRequireAuth, 
   onAnalysisSuccess,
   isAnalyzing,
-  setIsAnalyzing
+  setIsAnalyzing,
+  defaultAnatomicalLocation = ''
 }) {
   const fileInputRef = useRef(null);
+  const [inputMode, setInputMode] = useState('upload'); // 'upload' | 'live'
   const [selectedFile, setSelectedFile] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [fileDuration, setFileDuration] = useState(null);
   const [validationError, setValidationError] = useState(null);
   
-  // Real processing pipeline stages: 'uploading' | 'feature_extraction' | 'cnn_inference' | 'disease_screening' | 'gradcam_saliency'
+  // Real processing pipeline stages: 'uploading' | 'cnn_inference' | 'disease_screening' | 'gradcam_saliency'
   const [currentStage, setCurrentStage] = useState(null);
   const [stageProgress, setStageProgress] = useState({});
   const [serverError, setServerError] = useState(null);
@@ -79,9 +83,17 @@ export default function AudioAnalysisSection({
   
   // Optional clinical auscultation metadata
   const [showMeta, setShowMeta] = useState(false);
-  const [anatomicalLocation, setAnatomicalLocation] = useState('');
+  const [anatomicalLocation, setAnatomicalLocation] = useState(defaultAnatomicalLocation);
   const [patientAgeGroup, setPatientAgeGroup] = useState('');
   const [patientPseudoId, setPatientPseudoId] = useState('');
+
+  // Synchronize when external defaultAnatomicalLocation changes (e.g. from thoracic map)
+  useEffect(() => {
+    if (defaultAnatomicalLocation) {
+      setAnatomicalLocation(defaultAnatomicalLocation);
+      setShowMeta(true);
+    }
+  }, [defaultAnatomicalLocation]);
 
   const validateAudioFile = useCallback((file) => {
     if (!file) return 'No audio file selected.';
@@ -271,6 +283,34 @@ export default function AudioAnalysisSection({
         disabled={isAnalyzing}
       />
 
+      {/* Input Mode Selector (Upload File vs. Live Recording) */}
+      {!selectedFile && !isAnalyzing && (
+        <div className="auscultation-input-mode-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={inputMode === 'upload'}
+            onClick={() => setInputMode('upload')}
+            className={`mode-tab-btn ${inputMode === 'upload' ? 'active' : ''}`}
+          >
+            <UploadCloud size={16} />
+            <span>Upload Auscultation File</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={inputMode === 'live'}
+            onClick={() => setInputMode('live')}
+            className={`mode-tab-btn ${inputMode === 'live' ? 'active' : ''}`}
+          >
+            <Mic size={16} />
+            <span>Live Stethoscope / Mic Recording</span>
+            <span className="live-pill">Live Stream</span>
+          </button>
+        </div>
+      )}
+
       {/* Validation Error Banner */}
       {validationError && (
         <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>
@@ -315,8 +355,8 @@ export default function AudioAnalysisSection({
         </div>
       )}
 
-      {/* STEP 1: DROPZONE (When no file is selected) */}
-      {!selectedFile && (
+      {/* OPTION A: SIGNATURE DROPZONE */}
+      {!selectedFile && inputMode === 'upload' && !isAnalyzing && (
         <div 
           className={`upload-signature-dropzone ${isDragOver ? 'drag-over' : ''}`}
           onDragOver={handleDragOver}
@@ -328,7 +368,6 @@ export default function AudioAnalysisSection({
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click(); }}
           aria-label="Select or drop pediatric auscultation audio recording"
         >
-          {/* Subtle respiratory wave backdrop */}
           <div className="dropzone-wave-backdrop">
             <WaveformMotif variant="hero" height={60} color="var(--accent-eucalyptus)" />
           </div>
@@ -357,11 +396,18 @@ export default function AudioAnalysisSection({
         </div>
       )}
 
-      {/* STEP 2: SELECTED FILE INSPECTION & WAVEFORM PREVIEW */}
+      {/* OPTION B: LIVE AUSCULTATION RECORDER */}
+      {!selectedFile && inputMode === 'live' && !isAnalyzing && (
+        <LiveAuscultationRecorder 
+          onRecordingComplete={handleFileSelection}
+          disabled={isAnalyzing}
+        />
+      )}
+
+      {/* SELECTED FILE INSPECTION & WAVEFORM PREVIEW */}
       {selectedFile && !isAnalyzing && (
         <div className="selected-audio-workspace">
           
-          {/* Header row with file info and actions */}
           <div className="selected-audio-header">
             <div className="file-info-col">
               <div className="file-icon-square">
@@ -375,6 +421,11 @@ export default function AudioAnalysisSection({
                   {fileDuration && (
                     <span className="file-pill font-mono">Duration: {fileDuration.toFixed(1)}s</span>
                   )}
+                  {anatomicalLocation && (
+                    <span className="file-pill" style={{ color: 'var(--accent-primary)', borderColor: 'var(--border-accent)' }}>
+                      Site: {anatomicalLocation.replace(/_/g, ' ')}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -382,9 +433,15 @@ export default function AudioAnalysisSection({
             <div className="file-action-buttons">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => {
+                  if (inputMode === 'live') {
+                    handleResetFile();
+                  } else {
+                    fileInputRef.current?.click();
+                  }
+                }}
                 className="btn btn-ghost"
-                title="Select a different audio recording"
+                title="Record or select a different audio file"
               >
                 <RefreshCw size={14} /> Replace
               </button>
@@ -411,7 +468,7 @@ export default function AudioAnalysisSection({
             />
           </div>
 
-          {/* Collapsible Clinical Auscultation Metadata (Progressive Disclosure) */}
+          {/* Collapsible Clinical Auscultation Metadata */}
           <div className="clinical-meta-accordion">
             <button
               type="button"
@@ -422,7 +479,7 @@ export default function AudioAnalysisSection({
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Stethoscope size={16} color="var(--accent-primary)" />
                 <strong>Clinical Auscultation Context</strong> 
-                <span className="badge-optional">Optional</span>
+                {anatomicalLocation && <span className="badge-optional" style={{ backgroundColor: 'var(--bg-sage)', color: 'var(--accent-primary)' }}>Site Selected</span>}
               </span>
               {showMeta ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
@@ -481,7 +538,7 @@ export default function AudioAnalysisSection({
             )}
           </div>
 
-          {/* Primary Action Button: Analyze Recording */}
+          {/* Primary Action Button */}
           <div className="analyze-action-bar">
             <button
               type="button"
@@ -499,12 +556,12 @@ export default function AudioAnalysisSection({
         </div>
       )}
 
-      {/* STEP 3: TRANSPARENT GUIDED ANALYSIS FLOW (During processing) */}
+      {/* GUIDED ANALYSIS PROGRESSION (During processing) */}
       {isAnalyzing && (
         <div className="guided-analysis-progress-card">
           <div className="progress-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Loader2 size={20} className="spinner-teal" />
+              <div className="spinner-teal" />
               <h4 style={{ margin: 0 }}>Intelligent Acoustic Analysis in Progress</h4>
             </div>
             <WaveformMotif variant="pulse" height={20} color="var(--accent-primary)" />
@@ -516,29 +573,26 @@ export default function AudioAnalysisSection({
 
           <div className="pipeline-steps-list">
             
-            {/* Step 1: Ingestion */}
             <div className={`pipeline-step ${stageProgress.uploading === 'done' ? 'completed' : stageProgress.uploading === 'active' ? 'active' : ''}`}>
               <div className="step-indicator">
                 {stageProgress.uploading === 'done' ? <CheckCircle2 size={16} /> : <span className="step-dot" />}
               </div>
               <div className="step-content">
-                <div className="step-title">Audio Ingestion & Binary Header Inspection</div>
+                <div className="step-title">Audio Ingestion &amp; Binary Header Inspection</div>
                 <div className="step-desc">Verifying 16-bit PCM WAV, sample rate conformity, and SNR integrity.</div>
               </div>
             </div>
 
-            {/* Step 2: CNN Inference */}
             <div className={`pipeline-step ${stageProgress.cnn_inference === 'done' ? 'completed' : stageProgress.cnn_inference === 'active' ? 'active' : ''}`}>
               <div className="step-indicator">
                 {stageProgress.cnn_inference === 'done' ? <CheckCircle2 size={16} /> : <span className="step-dot" />}
               </div>
               <div className="step-content">
-                <div className="step-title">Time-Frequency Preprocessing & Acoustic CNN</div>
+                <div className="step-title">Time-Frequency Preprocessing &amp; Acoustic CNN</div>
                 <div className="step-desc">Generating Log-Mel Spectrogram (128 bands) and classifying breath sounds (Normal, Wheezes, Crackles).</div>
               </div>
             </div>
 
-            {/* Step 3: Disease Screening */}
             <div className={`pipeline-step ${stageProgress.disease_screening === 'done' ? 'completed' : stageProgress.disease_screening === 'active' ? 'active' : stageProgress.disease_screening === 'unavailable' ? 'skipped' : ''}`}>
               <div className="step-indicator">
                 {stageProgress.disease_screening === 'done' ? <CheckCircle2 size={16} /> : stageProgress.disease_screening === 'unavailable' ? <span className="step-skipped">-</span> : <span className="step-dot" />}
@@ -549,13 +603,12 @@ export default function AudioAnalysisSection({
               </div>
             </div>
 
-            {/* Step 4: Grad-CAM */}
             <div className={`pipeline-step ${stageProgress.gradcam_saliency === 'done' ? 'completed' : stageProgress.gradcam_saliency === 'active' ? 'active' : stageProgress.gradcam_saliency === 'unavailable' ? 'skipped' : ''}`}>
               <div className="step-indicator">
                 {stageProgress.gradcam_saliency === 'done' ? <CheckCircle2 size={16} /> : stageProgress.gradcam_saliency === 'unavailable' ? <span className="step-skipped">-</span> : <span className="step-dot" />}
               </div>
               <div className="step-content">
-                <div className="step-title">Grad-CAM Interpretability & Saliency Map</div>
+                <div className="step-title">Grad-CAM Interpretability &amp; Saliency Map</div>
                 <div className="step-desc">Calculating gradient activations over last conv layer to identify decisive time-frequency coordinates.</div>
               </div>
             </div>
