@@ -46,7 +46,20 @@ function getCookie(name) {
 function messageFromData(data, fallback) {
   if (!data || typeof data !== 'object') return fallback;
   if (typeof data.detail === 'string') return data.detail;
-  if (Array.isArray(data.non_field_errors)) return data.non_field_errors[0];
+  if (typeof data.error === 'string') return data.error;
+  if (typeof data.message === 'string') return data.message;
+  if (Array.isArray(data.non_field_errors) && data.non_field_errors.length > 0) {
+    return data.non_field_errors[0];
+  }
+  // Extract first field-level validation message (e.g. { username: ["..."], password: ["..."] })
+  for (const [field, val] of Object.entries(data)) {
+    if (Array.isArray(val) && typeof val[0] === 'string') {
+      return `${field.replace(/_/g, ' ')}: ${val[0]}`;
+    }
+    if (typeof val === 'string') {
+      return val;
+    }
+  }
   return fallback;
 }
 

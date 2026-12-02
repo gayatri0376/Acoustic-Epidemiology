@@ -8,6 +8,7 @@ export const DEMO_MODE = env.VITE_DEMO_MODE === 'true';
 export const ENDPOINTS = {
   health: '/api/v1/health/',
   login: env.VITE_AUTH_LOGIN_PATH || '/api/v1/auth/login/',
+  register: env.VITE_AUTH_REGISTER_PATH || '/api/v1/auth/register/',
   logout: env.VITE_AUTH_LOGOUT_PATH || '/api/v1/auth/logout/',
   me: env.VITE_AUTH_ME_PATH || '/api/v1/auth/me/',
 };

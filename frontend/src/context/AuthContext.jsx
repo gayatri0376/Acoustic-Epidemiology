@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import * as authService from '../services/authService';
-import { setUnauthorizedHandler, ApiError } from '../services/api';
+import { setUnauthorizedHandler } from '../services/api';
 
 export const AuthContext = createContext(null);
 
@@ -18,19 +18,17 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true; };
   }, []);
 
-  // expectedRole is what the user clicked on the form. It is only a CHECK against the
-  // role the server reports; it never grants anything.
-  const login = useCallback(async (identifier, password, expectedRole) => {
+  // Backend verifies credentials and returns the user's true role automatically.
+  const login = useCallback(async (identifier, password) => {
     const verified = await authService.login(identifier, password);
-    if (verified.role !== expectedRole) {
-      await authService.logout();
-      throw new ApiError(
-        `This account is registered as ${verified.role}, not ${expectedRole}. Choose the correct role and try again.`,
-        { kind: 'role' },
-      );
-    }
     setUser(verified);
     return verified;
+  }, []);
+
+  const register = useCallback(async (registrationDetails) => {
+    const createdUser = await authService.register(registrationDetails);
+    setUser(createdUser);
+    return createdUser;
   }, []);
 
   const logout = useCallback(async () => {
@@ -38,7 +36,11 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export const useAuth = () => useContext(AuthContext);

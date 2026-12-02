@@ -69,6 +69,50 @@ export async function login(identifier, password) {
   return ENDPOINTS.me ? fetchCurrentUser() : normalizeUser(data);
 }
 
+export async function register({
+  username,
+  email,
+  password,
+  passwordConfirm,
+  firstName = '',
+  lastName = '',
+  organization = '',
+  department = '',
+}) {
+  if (DEMO_MODE) {
+    await new Promise((r) => setTimeout(r, 400));
+    const demoUser = {
+      id: Date.now(),
+      name: [firstName, lastName].filter(Boolean).join(' ') || username,
+      email,
+      role: 'patient',
+    };
+    sessionStorage.setItem(DEMO_KEY, JSON.stringify(demoUser));
+    return demoUser;
+  }
+
+  requireEndpoint('register', 'VITE_AUTH_REGISTER_PATH');
+  const data = await apiRequest(ENDPOINTS.register, {
+    method: 'POST',
+    auth: false,
+    body: {
+      username,
+      email,
+      password,
+      password_confirm: passwordConfirm,
+      first_name: firstName,
+      last_name: lastName,
+      organization,
+      department,
+    },
+  });
+
+  if (AUTH_CONFIG.mode === 'token' && data?.[AUTH_CONFIG.tokenKey]) {
+    setAccessToken(data[AUTH_CONFIG.tokenKey]);
+  }
+  return ENDPOINTS.me ? fetchCurrentUser() : normalizeUser(data);
+}
+
 export async function logout() {
   if (DEMO_MODE) { sessionStorage.removeItem(DEMO_KEY); return; }
   setAccessToken(null);
