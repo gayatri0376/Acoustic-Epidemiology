@@ -1,17 +1,33 @@
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LogOut, Menu, X, FlaskConical } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { DEMO_MODE } from '../../config/config';
 import Logo from '../common/Logo';
 
-// Shared shell for all three dashboards. navItems: [{ id, label, icon }]
-// Sidebar links scroll to sections on the same page (no extra routes are invented).
+// Shared shell for all three dashboards. Sidebar items switch between focused views.
 export default function DashboardLayout({ navItems, children }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false); // mobile sidebar
   const [busy, setBusy] = useState(false);
+  const [activeView, setActiveView] = useState(() => {
+    const requestedView = window.location.hash.slice(1);
+    return navItems.some(({ id }) => id === requestedView) ? requestedView : navItems[0]?.id;
+  });
+
+  useEffect(() => {
+    const handleViewChange = (event) => {
+      if (navItems.some(({ id }) => id === event.detail)) setActiveView(event.detail);
+    };
+    window.addEventListener('dashboard:navigate', handleViewChange);
+    return () => window.removeEventListener('dashboard:navigate', handleViewChange);
+  }, [navItems]);
 
   const handleLogout = async () => { setBusy(true); await logout(); };
+  const visibleChildren = React.Children.map(children, (child) => {
+    if (!React.isValidElement(child) || child.type !== 'section') return child;
+    const view = child.props['data-view'] || child.props.id;
+    return React.cloneElement(child, { hidden: view !== activeView });
+  });
 
   return (
     <>
@@ -28,7 +44,9 @@ export default function DashboardLayout({ navItems, children }) {
           </div>
           <nav className="nav" aria-label="Dashboard sections">
             {navItems.map(({ id, label, icon: Icon }) => (
-              <a key={id} href={`#${id}`} onClick={() => setOpen(false)}>
+              <a key={id} href={`#${id}`} className={activeView === id ? 'active' : ''}
+                aria-current={activeView === id ? 'page' : undefined}
+                onClick={(event) => { event.preventDefault(); setActiveView(id); setOpen(false); window.history.replaceState(null, '', `#${id}`); }}>
                 <Icon size={18} aria-hidden="true" /> {label}
               </a>
             ))}
@@ -48,7 +66,11 @@ export default function DashboardLayout({ navItems, children }) {
               <LogOut size={16} aria-hidden="true" /> Log out
             </button>
           </header>
-          <main className="content">{children}</main>
+          <main className="content" data-active-view={activeView} onClick={(event) => {
+            const link = event.target.closest('a[href^="#"]');
+            const requestedView = link?.getAttribute('href')?.slice(1);
+            if (requestedView && navItems.some(({ id }) => id === requestedView)) setActiveView(requestedView);
+          }}>{visibleChildren}</main>
         </div>
       </div>
     </>

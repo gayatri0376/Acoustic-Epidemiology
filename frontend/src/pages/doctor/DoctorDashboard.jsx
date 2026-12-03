@@ -133,7 +133,7 @@ export default function DoctorDashboard() {
       </section>
 
       {/* 2. THE UNIFIED AUSCULTATION STUDIO (ALL-IN-ONE SCREEN) */}
-      <section className="workspace-section-container" style={{ paddingTop: 0 }}>
+      <section className="workspace-section-container" data-view="studio" style={{ paddingTop: 0 }}>
         <UnifiedAuscultationStudio 
           clinicianName={user.name}
           onExportReport={(data) => setReportData(data)}
@@ -142,7 +142,7 @@ export default function DoctorDashboard() {
 
       {/* PAST RECORDING INSPECTION (SHOWN ONLY WHEN A DOCTOR SELECTS ONE FROM HISTORY) */}
       {inspectedRecordingData && (
-        <section className="workspace-section-container" id="inspected-result">
+        <section className="workspace-section-container" id="inspected-result" data-view="history">
           <div className="section-title-wrap">
             <div className="section-badge">
               <Clock size={14} /> Historical Inspection

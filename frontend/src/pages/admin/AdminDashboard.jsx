@@ -99,7 +99,7 @@ export default function AdminDashboard() {
       </section>
 
       {/* 2. REGISTRY STATUS BAR */}
-      <section className="model-registry-status-bar">
+      <section className="model-registry-status-bar" data-view="overview">
         <div className="registry-status-col">
           <span className="registry-label">Active CNN Models</span>
           <div className="registry-status-val">
