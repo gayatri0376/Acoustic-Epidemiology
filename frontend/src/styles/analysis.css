@@ -3534,6 +3534,7 @@
 
 .studio-hotspot:hover .studio-hotspot-circle {
   transform: scale(1.12);
+  transform-box: fill-box;
   transform-origin: center;
 }
 
@@ -3543,6 +3544,7 @@
   stroke-width: 2;
   stroke-dasharray: 3 3;
   animation: studio-halo-spin 6s linear infinite;
+  transform-box: fill-box;
   transform-origin: center;
 }
 

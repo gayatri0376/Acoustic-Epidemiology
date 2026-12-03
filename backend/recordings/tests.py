@@ -158,4 +158,23 @@ class RecordingsApiTests(TestCase):
         self.assertEqual(res_uploader_del.status_code, status.HTTP_200_OK)
         self.assertFalse(Recording.objects.filter(pk=rec_id).exists())
 
+    def test_upload_all_sprsound_p1_to_p4_locations(self):
+        self.client.force_authenticate(user=self.uploader)
+        url = reverse('recording-list-create')
+        sites = [
+            AnatomicalLocation.POSTERIOR_UPPER_LEFT,   # P1
+            AnatomicalLocation.LATERAL_LEFT,           # P2
+            AnatomicalLocation.POSTERIOR_UPPER_RIGHT,  # P3
+            AnatomicalLocation.LATERAL_RIGHT,          # P4
+        ]
+        for site in sites:
+            audio_file = generate_valid_wav_file(filename=f"{site.lower()}.wav", duration=1.0, sample_rate=8000)
+            response = self.client.post(
+                url,
+                {'audio_file': audio_file, 'anatomical_location': site},
+                format='multipart'
+            )
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED, f"Failed for {site}: {response.data}")
+            self.assertEqual(response.data['recording']['anatomical_location'], site)
+
 

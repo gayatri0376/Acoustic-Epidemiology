@@ -152,12 +152,18 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
     }
   };
 
+  // Select an auscultation site and clear any prior site's error banner
+  const selectSite = (site) => {
+    setSelectedSiteKey(site.key);
+    setCurrentView(site.view);
+    setProcessError(null);
+  };
+
   // Move to next site
   const handleNextSite = () => {
     const currentIndex = SITES.findIndex(s => s.key === selectedSiteKey);
     const nextSite = SITES[(currentIndex + 1) % SITES.length];
-    setSelectedSiteKey(nextSite.key);
-    setCurrentView(nextSite.view);
+    selectSite(nextSite);
   };
 
   // Re-record
@@ -279,10 +285,7 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                 <button
                   key={s.key}
                   type="button"
-                  onClick={() => {
-                    setSelectedSiteKey(s.key);
-                    setCurrentView(s.view);
-                  }}
+                  onClick={() => selectSite(s)}
                   className={`tracker-pill ${isSelected ? 'selected' : ''} ${res ? 'completed' : ''} ${pred?.toLowerCase() || ''}`}
                   title={`${s.code} - ${s.label}`}
                 >
@@ -412,10 +415,7 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                   <g 
                     key={s.key} 
                     className={`studio-hotspot ${isSelected ? 'selected' : ''}`}
-                    onClick={() => {
-                      setSelectedSiteKey(s.key);
-                      setCurrentView(s.view);
-                    }}
+                    onClick={() => selectSite(s)}
                   >
                     {/* Pulsing selection halo */}
                     {isSelected && (
