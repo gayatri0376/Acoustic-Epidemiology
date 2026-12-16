@@ -298,6 +298,70 @@ class AudioPreprocessor:
 
         return input_tensor.astype(np.float32)
 
+    @classmethod
+    def prepare_sliding_windows(cls, audio_path, config=None, expected_shape=None, stride=None):
+        """
+        Extracts overlapping (N, H, W, 1) Mel-spectrogram windows covering the full
+        recording so adventitious events near the start or end are never clipped.
+        """
+        validated_config = cls.validate_preprocessing_config(config)
+
+        target_sr = validated_config.get('sample_rate', 16000)
+        n_mels = validated_config.get('n_mels', 128)
+        n_fft = validated_config.get('n_fft', 1024)
+        hop_length = validated_config.get('hop_length', 512)
+        f_min = validated_config.get('f_min', 50.0)
+        f_max = validated_config.get('f_max', 2000.0)
+        apply_bandpass = validated_config.get('apply_bandpass', False)
+        normalization = validated_config.get('normalization', None)
+        top_db = validated_config.get('top_db', 80.0)
+        filter_order = validated_config.get('filter_order', 5)
+
+        audio, sr = cls.load_audio(audio_path, target_sr=target_sr)
+        if len(audio) == 0:
+            raise ValueError("Audio recording stream is empty.")
+
+        mel_spec = cls.compute_mel_spectrogram(
+            audio=audio,
+            sr=sr,
+            n_mels=n_mels,
+            n_fft=n_fft,
+            hop_length=hop_length,
+            f_min=f_min,
+            f_max=f_max,
+            to_db=True,
+            apply_bandpass=apply_bandpass,
+            normalization=normalization,
+            top_db=top_db,
+            filter_order=filter_order,
+        )
+
+        target_h = expected_shape[1] if (expected_shape and len(expected_shape) == 4 and expected_shape[1]) else n_mels
+        target_w = expected_shape[2] if (expected_shape and len(expected_shape) == 4 and expected_shape[2]) else None
+
+        if mel_spec.shape[0] > target_h:
+            mel_spec = mel_spec[:target_h, :]
+
+        total_w = mel_spec.shape[1]
+        if not target_w or total_w <= target_w:
+            if target_w and total_w < target_w:
+                pad_w = target_w - total_w
+                pad_left = pad_w // 2
+                pad_right = pad_w - pad_left
+                mel_spec = np.pad(mel_spec, ((0, 0), (pad_left, pad_right)), mode='constant')
+            tensor = np.expand_dims(mel_spec, axis=(0, -1))
+            return tensor.astype(np.float32)
+
+        step = stride or max(1, target_w // 2)
+        starts = list(range(0, total_w - target_w + 1, step))
+        if starts[-1] != total_w - target_w:
+            starts.append(total_w - target_w)
+
+        windows = np.stack([mel_spec[:, s:s + target_w] for s in starts], axis=0)[..., np.newaxis]
+        if np.isnan(windows).any() or np.isinf(windows).any():
+            raise ValueError("Preprocessed sliding-window tensor contains NaN or Inf values.")
+        return windows.astype(np.float32)
+
 
 class InferenceService:
     """
@@ -413,15 +477,24 @@ class InferenceService:
             # 2. Inspect expected model input shape if available
             expected_shape = getattr(loaded_model, 'input_shape', None)
 
-            # 3. Preprocess audio into time-frequency representation
-            input_tensor = AudioPreprocessor.prepare_cnn_input(
+            # 3. Preprocess full audio into overlapping sliding-window tensors
+            input_batch = AudioPreprocessor.prepare_sliding_windows(
                 audio_path=recording.audio_file.path,
                 config=active_model.preprocessing_config,
                 expected_shape=expected_shape
             )
 
-            # 4. Forward inference pass
-            raw_output = loaded_model.predict(input_tensor, verbose=0)
+            # 4. Forward inference pass across all windows
+            raw_output = loaded_model.predict(input_batch, verbose=0)
+            if len(raw_output) > 1:
+                # Abnormality-aware pooling: mean Normal vs max abnormal class evidence
+                probs_arr = np.asarray(raw_output, dtype=np.float64)
+                agg = np.max(probs_arr, axis=0)
+                agg[0] = float(np.mean(probs_arr[:, 0]))
+                total_p = float(np.sum(agg))
+                if total_p > 0:
+                    agg = agg / total_p
+                raw_output = np.expand_dims(agg, axis=0)
 
             # 5. Validate output dimensions against verified class labels
             verified_classes = active_model.verified_classes

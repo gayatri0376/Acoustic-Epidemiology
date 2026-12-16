@@ -228,6 +228,35 @@ export default function UnifiedAuscultationStudio({
       };
     }
 
+    if (hasCrackleLeft && hasCrackleRight) {
+      const msg = 'Discontinuous crackles (DAS) detected across both lung fields. Evaluate for multifocal lower respiratory infection or pneumonia.';
+      return {
+        status: 'BILATERAL_CRACKLE',
+        urgency: 'high',
+        headline: 'Bilateral Crackles (DAS) — Pneumonia Suspected',
+        desc: msg,
+        details: msg,
+        recommendation: 'Correlate with temperature, respiratory rate, SpO2, and consider chest imaging.',
+        color: '#C5221F',
+        bg: '#FDF2F0',
+      };
+    }
+
+    if (hasWheezeLeft || hasWheezeRight) {
+      const side = hasWheezeRight ? 'Right Lung (P3/P4)' : 'Left Lung (P1/P2)';
+      const msg = `Continuous wheezing (CAS) detected in ${side}. Complete remaining sites to assess bilateral involvement.`;
+      return {
+        status: 'LOCALIZED_WHEEZE',
+        urgency: 'medium',
+        headline: `Localized Wheezing in ${side} — Airway Obstruction Suspected`,
+        desc: msg,
+        details: msg,
+        recommendation: 'Complete remaining auscultation sites and assess airway patency.',
+        color: '#B06000',
+        bg: '#FEF7E0',
+      };
+    }
+
     const allNormal = Object.values(siteResults).every(
       (r) => normalizeSoundCode(r.prediction?.predicted_class) === 'Normal'
     );
