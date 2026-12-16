@@ -4,16 +4,11 @@ import {
   Activity, 
   ShieldAlert, 
   Eye, 
-  Sparkles, 
-  FileText, 
   Info, 
-  CheckCircle2, 
-  AlertTriangle,
-  Stethoscope,
-  Maximize2
+  Stethoscope
 } from 'lucide-react';
-import WaveformMotif from './common/WaveformMotif';
-import { API_BASE_URL } from '../services/api';
+import SpectrogramGradCamViewer from './SpectrogramGradCamViewer';
+import ClinicianAssessmentPanel from './ClinicianAssessmentPanel';
 
 const CLASS_EXPLANATIONS = {
   'Normal': {
@@ -44,12 +39,13 @@ export default function AnalysisResults({
   prediction, 
   recording, 
   explanation, 
-  explanationError,
+  explanationError: _explanationError,
   diseasePrediction,
+  file = null,
+  allowClinicianReview = false,
   onReset 
 }) {
   const [activeTab, setActiveTab] = useState('acoustic'); // 'acoustic' | 'disease' | 'interpretability'
-  const [showGradCamModal, setShowGradCamModal] = useState(false);
 
   if (!prediction && !recording && !diseasePrediction) return null;
 
@@ -63,11 +59,6 @@ export default function AnalysisResults({
   const predictedDisease = diseasePrediction?.predicted_disease || null;
   const diseaseProbs = diseasePrediction?.probability_scores || null;
   const diseaseMeta = predictedDisease ? DISEASE_EXPLANATIONS[predictedDisease] : null;
-
-  // Grad-CAM artifact URL
-  const gradCamArtifactUrl = explanation?.artifact_path
-    ? `${API_BASE_URL.replace(/\/+$/, '')}/${explanation.artifact_path.replace(/^\/+/, '')}`
-    : null;
 
   return (
     <section className="results-signature-experience" id="analysis-results">
@@ -311,7 +302,6 @@ export default function AnalysisResults({
       {/* TAB 3: GRAD-CAM INTERPRETABILITY */}
       {activeTab === 'interpretability' && (
         <div className="tab-pane-content">
-          
           <div className="interpretability-card">
             <div className="interpretability-header">
               <div>
@@ -319,76 +309,30 @@ export default function AnalysisResults({
                   Grad-CAM Class Activation Saliency
                 </h3>
                 <p className="interpretability-sub">
-                  Visualizes time-frequency coordinates in the Log-Mel Spectrogram that exerted the highest gradient influence on the CNN's decision.
+                  Interactive 128-band Log-Mel Spectrogram with adjustable Grad-CAM attention overlay (50 Hz – 2,000 Hz).
                 </p>
               </div>
-
-              {gradCamArtifactUrl && (
-                <button
-                  type="button"
-                  onClick={() => setShowGradCamModal(true)}
-                  className="btn btn-ghost"
-                  title="Expand Heatmap"
-                >
-                  <Maximize2 size={15} /> Expand View
-                </button>
-              )}
             </div>
 
-            {gradCamArtifactUrl ? (
-              <div className="gradcam-image-wrapper">
-                <img 
-                  src={gradCamArtifactUrl} 
-                  alt="Grad-CAM Saliency Spectrogram" 
-                  className="gradcam-img"
-                />
-                
-                <div className="gradcam-legend-bar">
-                  <span className="legend-label">Low Saliency</span>
-                  <div className="legend-gradient" />
-                  <span className="legend-label">High Saliency (Decisive)</span>
-                </div>
+            <SpectrogramGradCamViewer
+              file={file}
+              predictedClass={predictedClass}
+              explanation={explanation}
+            />
 
-                <div className="gradcam-caption">
-                  <strong>Reading this visualization:</strong> Warmer bands (yellow to deep red) indicate specific frequency ranges and time windows where anomalous auscultation patterns (e.g. musical wheeze harmonics or crackle bursts) activated the convolutional filters.
-                </div>
-              </div>
-            ) : (
-              <div className="gradcam-pending-state">
-                <Info size={28} className="text-muted" />
-                <h4>Grad-CAM Heatmap Not Available</h4>
-                <p>
-                  {explanationError || 'Grad-CAM interpretation has not been generated for this recording attempt, or the explanation service is pending.'}
-                </p>
-              </div>
-            )}
+            <div className="gradcam-caption" style={{ marginTop: 14 }}>
+              <strong>Reading this visualization:</strong> Warmer bands (yellow to deep red) highlight specific frequency ranges and time windows where anomalous auscultation patterns (e.g., musical wheeze harmonics or crackle bursts) activated the 2D-CNN convolutional filters.
+            </div>
           </div>
-
         </div>
       )}
 
-      {/* Grad-CAM Fullscreen Modal */}
-      {showGradCamModal && gradCamArtifactUrl && (
-        <div className="modal-backdrop" onClick={() => setShowGradCamModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h4>Grad-CAM Spectrogram Saliency (High Resolution)</h4>
-              <button 
-                type="button" 
-                onClick={() => setShowGradCamModal(false)}
-                className="btn btn-ghost"
-              >
-                Close
-              </button>
-            </div>
-            <div style={{ textAlign: 'center', padding: '1.5rem' }}>
-              <img 
-                src={gradCamArtifactUrl} 
-                alt="High-resolution Grad-CAM Spectrogram" 
-                style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 'var(--radius-md)' }}
-              />
-            </div>
-          </div>
+      {allowClinicianReview && prediction?.id && (
+        <div style={{ marginTop: '1.25rem' }}>
+          <ClinicianAssessmentPanel
+            predictionId={prediction.id}
+            predictedClass={predictedClass}
+          />
         </div>
       )}
 

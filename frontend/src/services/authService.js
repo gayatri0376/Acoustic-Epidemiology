@@ -1,7 +1,7 @@
 // Authentication logic: demo mode OR the real Django backend (never mixed).
 import { apiRequest, ApiError, setAccessToken } from './api';
 import { DEMO_MODE, ENDPOINTS, AUTH_CONFIG, ROLES } from '../config/config';
-import { DEMO_USERS, DEMO_PASSWORD } from './demoData';
+import { findDemoUser, DEMO_PASSWORD } from './demoData';
 
 const DEMO_KEY = 'ae_demo_user'; // demo only: synthetic user, never a real credential
 
@@ -40,9 +40,10 @@ async function fetchCurrentUser() {
 
 export async function login(identifier, password) {
   if (DEMO_MODE) {
-    await new Promise((r) => setTimeout(r, 500)); // mimic network delay
-    const user = DEMO_USERS[identifier.trim().toLowerCase()];
-    if (!user || password !== DEMO_PASSWORD) {
+    await new Promise((r) => setTimeout(r, 350)); // brief feedback delay
+    const user = findDemoUser(identifier);
+    const validPasswords = [DEMO_PASSWORD, 'demo1234'];
+    if (!user || !validPasswords.includes(password)) {
       throw new ApiError('Invalid email or password.', { status: 401 });
     }
     sessionStorage.setItem(DEMO_KEY, JSON.stringify(user));

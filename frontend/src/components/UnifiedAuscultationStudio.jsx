@@ -1,31 +1,32 @@
 import React, { useState } from 'react';
-import { 
-  Stethoscope, 
-  Mic, 
-  UploadCloud, 
-  FileAudio, 
-  CheckCircle2, 
-  AlertCircle, 
-  ShieldCheck, 
-  Sparkles, 
-  FileText, 
-  Printer, 
-  ChevronRight, 
+import {
+  Stethoscope,
+  Mic,
+  UploadCloud,
+  FileAudio,
+  AlertCircle,
+  ShieldCheck,
+  Sparkles,
+  Printer,
+  ChevronRight,
   RotateCcw,
-  Volume2,
   Activity,
-  Layers,
-  Info
+  Info,
+  Volume2,
+  GitCompare,
 } from 'lucide-react';
 import LiveAuscultationRecorder from './LiveAuscultationRecorder';
 import AudioPlayer from './AudioPlayer';
+import SpectrogramGradCamViewer from './SpectrogramGradCamViewer';
+import ClinicianAssessmentPanel from './ClinicianAssessmentPanel';
 import { evaluateAudioSQI } from '../utils/audioQuality';
-import { 
-  uploadAudioRecording, 
-  requestPrediction, 
-  requestExplanation, 
+import { createSampleAudioFile, normalizeSoundCode } from '../utils/acousticEngine';
+import { CLINICAL_PRESETS } from '../services/demoData';
+import {
+  uploadAudioRecording,
+  requestPrediction,
+  requestExplanation,
   requestDiseasePrediction,
-  API_BASE_URL 
 } from '../services/api';
 
 const SITES = [
@@ -37,7 +38,7 @@ const SITES = [
     view: 'posterior',
     x: 185,
     y: 130,
-    hint: 'Place diaphragm midway between spine and left scapula.'
+    hint: 'Place diaphragm midway between spine and left scapula.',
   },
   {
     key: 'LATERAL_LEFT',
@@ -47,7 +48,7 @@ const SITES = [
     view: 'lateral',
     x: 215,
     y: 195,
-    hint: 'Position in 5th–6th intercostal space along left axillary line.'
+    hint: 'Position in 5th–6th intercostal space along left axillary line.',
   },
   {
     key: 'POSTERIOR_UPPER_RIGHT',
@@ -57,7 +58,7 @@ const SITES = [
     view: 'posterior',
     x: 115,
     y: 130,
-    hint: 'Place diaphragm at right interscapular region, assessing symmetry.'
+    hint: 'Place diaphragm at right interscapular region, assessing symmetry.',
   },
   {
     key: 'LATERAL_RIGHT',
@@ -67,39 +68,37 @@ const SITES = [
     view: 'lateral',
     x: 85,
     y: 195,
-    hint: 'Position along right mid-axillary line for right middle lobe.'
-  }
+    hint: 'Position along right mid-axillary line for right middle lobe.',
+  },
 ];
 
-export default function UnifiedAuscultationStudio({ onExportReport, clinicianName = 'Clinician' }) {
+export default function UnifiedAuscultationStudio({
+  onExportReport,
+  onRecordingSaved,
+  clinicianName = 'Clinician',
+}) {
   const [selectedSiteKey, setSelectedSiteKey] = useState('POSTERIOR_UPPER_LEFT');
-  const [inputTab, setInputTab] = useState('live'); // 'live' | 'upload'
-  const [currentView, setCurrentView] = useState('posterior'); // 'posterior' | 'lateral'
+  const [inputTab, setInputTab] = useState('live');
+  const [currentView, setCurrentView] = useState('posterior');
   const [patientId, setPatientId] = useState('PED-2026-08');
   const [ageGroup, setAgeGroup] = useState('TODDLER');
   const [clinicianNotes, setClinicianNotes] = useState('');
-  
-  // Results per site key: { [key]: { file, recording, sqi, prediction, diseasePrediction, explanation, audioUrl } }
+
   const [siteResults, setSiteResults] = useState({});
   const [isProcessing, setIsProcessing] = useState(false);
   const [processError, setProcessError] = useState(null);
-  const [showGradCam, setShowGradCam] = useState(false);
 
-  const activeSite = SITES.find(s => s.key === selectedSiteKey) || SITES[0];
+  const activeSite = SITES.find((s) => s.key === selectedSiteKey) || SITES[0];
   const activeResult = siteResults[selectedSiteKey];
 
-  // Process recording/upload for currently active site
   const handleProcessAudio = async (file) => {
     if (!file) return;
     setIsProcessing(true);
     setProcessError(null);
-    setShowGradCam(false);
 
     try {
-      // 1. Evaluate Signal Quality Index (SQI)
       const sqi = await evaluateAudioSQI(file);
 
-      // 2. Construct FormData for Django multipart API
       const formData = new FormData();
       formData.append('audio_file', file);
       if (activeSite.key) formData.append('anatomical_location', activeSite.key);
@@ -107,8 +106,6 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
       if (ageGroup) formData.append('patient_age_group', ageGroup);
 
       const uploadRes = await uploadAudioRecording(formData);
-
-      console.log('[Studio] Upload response:', uploadRes.statusCode, uploadRes.error, uploadRes.rawData);
       if (!uploadRes.success) {
         throw new Error(uploadRes.error || `Upload failed with HTTP ${uploadRes.statusCode || 'unknown'}.`);
       }
@@ -118,19 +115,17 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
         throw new Error('Server did not return a valid recording record.');
       }
 
-      // 3. Request AI Predictions in parallel
-      const soundPromise = requestPrediction(rec.id);
-      const diseasePromise = requestDiseasePrediction(rec.id);
-      const [soundRes, diseaseRes] = await Promise.all([soundPromise, diseasePromise]);
+      const [soundRes, diseaseRes] = await Promise.all([
+        requestPrediction(rec.id),
+        requestDiseasePrediction(rec.id),
+      ]);
 
       let explRes = null;
       if (soundRes.success && soundRes.data?.id) {
         explRes = await requestExplanation(soundRes.data.id);
       }
 
-      const audioUrl = URL.createObjectURL(file);
-
-      setSiteResults(prev => ({
+      setSiteResults((prev) => ({
         ...prev,
         [activeSite.key]: {
           file,
@@ -139,127 +134,165 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
           prediction: soundRes.data,
           diseasePrediction: diseaseRes.data,
           explanation: explRes?.data,
-          audioUrl,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
       }));
 
+      if (onRecordingSaved) onRecordingSaved();
     } catch (err) {
-      console.error('Audio processing error:', err);
       setProcessError(err.message || 'Failed to analyze auscultation audio.');
     } finally {
       setIsProcessing(false);
     }
   };
 
-  // Select an auscultation site and clear any prior site's error banner
+  const handleLoadSamplePreset = async (preset) => {
+    if (isProcessing) return;
+    const slug = preset.code.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const fileName = `${activeSite.code.toLowerCase()}_${slug}_sample.wav`;
+    const { file } = await createSampleAudioFile(preset.code, 4.2, fileName);
+    await handleProcessAudio(file);
+  };
+
   const selectSite = (site) => {
     setSelectedSiteKey(site.key);
     setCurrentView(site.view);
     setProcessError(null);
   };
 
-  // Move to next site
   const handleNextSite = () => {
-    const currentIndex = SITES.findIndex(s => s.key === selectedSiteKey);
+    const currentIndex = SITES.findIndex((s) => s.key === selectedSiteKey);
     const nextSite = SITES[(currentIndex + 1) % SITES.length];
     selectSite(nextSite);
   };
 
-  // Re-record
   const handleClearCurrentSite = () => {
-    setSiteResults(prev => {
+    setSiteResults((prev) => {
       const copy = { ...prev };
       delete copy[selectedSiteKey];
       return copy;
     });
   };
 
-  // Multi-Site Pulmonary Synthesis
   const computeSynthesis = () => {
     const count = Object.keys(siteResults).length;
     if (count === 0) {
       return {
         status: 'PENDING',
+        urgency: 'low',
         headline: 'Auscultation In Progress',
-        desc: 'Select a lung point on the chest map and record or upload breath sounds to begin analysis.',
-        color: 'var(--text-secondary)'
+        desc: 'Select a lung point on the chest map and record, upload, or load a sample breath sound to begin analysis.',
+        details: 'No landmarks recorded yet. Complete 1–4 quadrants to synthesize regional pulmonary patterns.',
+        recommendation: 'Capture posterior (P1, P3) and lateral (P2, P4) sites for full symmetry assessment.',
+        color: 'var(--text-secondary)',
       };
     }
 
-    const hasWheezeLeft = ['Wheezes', 'Both'].includes(siteResults['POSTERIOR_UPPER_LEFT']?.prediction?.predicted_class) ||
-                          ['Wheezes', 'Both'].includes(siteResults['LATERAL_LEFT']?.prediction?.predicted_class);
-    const hasWheezeRight = ['Wheezes', 'Both'].includes(siteResults['POSTERIOR_UPPER_RIGHT']?.prediction?.predicted_class) ||
-                           ['Wheezes', 'Both'].includes(siteResults['LATERAL_RIGHT']?.prediction?.predicted_class);
+    const codeAt = (k) => normalizeSoundCode(siteResults[k]?.prediction?.predicted_class);
+    const hasWheezeLeft = ['CAS', 'CAS & DAS'].includes(codeAt('POSTERIOR_UPPER_LEFT')) ||
+      ['CAS', 'CAS & DAS'].includes(codeAt('LATERAL_LEFT'));
+    const hasWheezeRight = ['CAS', 'CAS & DAS'].includes(codeAt('POSTERIOR_UPPER_RIGHT')) ||
+      ['CAS', 'CAS & DAS'].includes(codeAt('LATERAL_RIGHT'));
 
-    const hasCrackleLeft = ['Crackles', 'Both'].includes(siteResults['POSTERIOR_UPPER_LEFT']?.prediction?.predicted_class) ||
-                           ['Crackles', 'Both'].includes(siteResults['LATERAL_LEFT']?.prediction?.predicted_class);
-    const hasCrackleRight = ['Crackles', 'Both'].includes(siteResults['POSTERIOR_UPPER_RIGHT']?.prediction?.predicted_class) ||
-                            ['Crackles', 'Both'].includes(siteResults['LATERAL_RIGHT']?.prediction?.predicted_class);
+    const hasCrackleLeft = ['DAS', 'CAS & DAS'].includes(codeAt('POSTERIOR_UPPER_LEFT')) ||
+      ['DAS', 'CAS & DAS'].includes(codeAt('LATERAL_LEFT'));
+    const hasCrackleRight = ['DAS', 'CAS & DAS'].includes(codeAt('POSTERIOR_UPPER_RIGHT')) ||
+      ['DAS', 'CAS & DAS'].includes(codeAt('LATERAL_RIGHT'));
 
     if (hasWheezeLeft && hasWheezeRight) {
+      const msg = 'Continuous musical adventitious sounds (CAS) detected across bilateral lung fields. Strong clinical correlation with pediatric asthma or acute bronchiolitis.';
       return {
         status: 'BILATERAL_WHEEZE',
-        headline: 'Bilateral Diffuse Wheezing',
-        desc: 'Continuous musical adventitious sounds across bilateral lung fields. Strong clinical correlation with Asthma or Acute Bronchiolitis.',
+        urgency: 'medium',
+        headline: 'Bilateral Diffuse Wheezing (CAS)',
+        desc: msg,
+        details: msg,
+        recommendation: 'Evaluate work of breathing, SpO2, and bronchodilator responsiveness.',
         color: '#B06000',
-        bg: '#FEF7E0'
+        bg: '#FEF7E0',
       };
     }
 
     if ((hasCrackleLeft && !hasCrackleRight) || (!hasCrackleLeft && hasCrackleRight)) {
       const side = hasCrackleRight ? 'Right Lung (P3/P4)' : 'Left Lung (P1/P2)';
+      const msg = `Discontinuous crackles (DAS) localized asymmetrically to ${side}. Consistent with unilateral lobar consolidation or focal pneumonia.`;
       return {
         status: 'FOCAL_CRACKLE',
+        urgency: 'high',
         headline: `Focal Crackles in ${side}`,
-        desc: `Discontinuous crackles localized to ${side}. Consistent with unilateral lobar consolidation or focal pneumonia.`,
+        desc: msg,
+        details: msg,
+        recommendation: 'Correlate with temperature, respiratory rate, and consider chest imaging.',
         color: '#C5221F',
-        bg: '#FDF2F0'
+        bg: '#FDF2F0',
       };
     }
 
-    const allNormal = Object.values(siteResults).every(r => r.prediction?.predicted_class === 'Normal');
+    const allNormal = Object.values(siteResults).every(
+      (r) => normalizeSoundCode(r.prediction?.predicted_class) === 'Normal'
+    );
     if (allNormal && count >= 2) {
+      const msg = 'Normal laminar vesicular respiratory sounds across all examined landmarks with no adventitious wheezes or crackles.';
       return {
         status: 'CLEAR',
+        urgency: 'low',
         headline: 'Clear Vesicular Breath Sounds',
-        desc: 'Normal physiological respiratory sounds across all examined landmarks with no adventitious wheezes or crackles.',
+        desc: msg,
+        details: msg,
+        recommendation: 'Routine pediatric follow-up as clinically indicated.',
         color: '#137333',
-        bg: '#E6F4EA'
+        bg: '#E6F4EA',
       };
     }
 
+    const fallbackMsg = 'Adventitious acoustic signatures observed. Complete remaining contralateral landmarks to refine symmetry synthesis.';
     return {
       status: 'MIXED',
-      headline: 'Acoustic Findings Observed',
-      desc: 'Adventitious sounds detected. Complete full 4-point exam to refine regional synthesis.',
+      urgency: 'medium',
+      headline: 'Adventitious Findings Observed',
+      desc: fallbackMsg,
+      details: fallbackMsg,
+      recommendation: 'Record contralateral site (e.g., P1 vs P3) and document clinician auscultation notes.',
       color: '#247C78',
-      bg: '#E5EFE9'
+      bg: '#E5EFE9',
     };
   };
 
   const synthesis = computeSynthesis();
   const completedCount = Object.keys(siteResults).length;
 
+  const activeCode = activeResult ? normalizeSoundCode(activeResult.prediction?.predicted_class) : null;
+  const p1Code = siteResults['POSTERIOR_UPPER_LEFT']
+    ? normalizeSoundCode(siteResults['POSTERIOR_UPPER_LEFT'].prediction?.predicted_class)
+    : null;
+  const p3Code = siteResults['POSTERIOR_UPPER_RIGHT']
+    ? normalizeSoundCode(siteResults['POSTERIOR_UPPER_RIGHT'].prediction?.predicted_class)
+    : null;
+  const p2Code = siteResults['LATERAL_LEFT']
+    ? normalizeSoundCode(siteResults['LATERAL_LEFT'].prediction?.predicted_class)
+    : null;
+  const p4Code = siteResults['LATERAL_RIGHT']
+    ? normalizeSoundCode(siteResults['LATERAL_RIGHT'].prediction?.predicted_class)
+    : null;
+
   return (
     <div className="unified-studio-container">
-      
       {/* 1. TOP STATUS & PATIENT STRIP */}
       <div className="studio-top-bar">
         <div className="studio-patient-badge">
           <Stethoscope size={18} className="text-teal" />
           <div className="patient-meta-text">
             <span className="patient-label">Pediatric Patient:</span>
-            <input 
-              type="text" 
-              value={patientId} 
-              onChange={e => setPatientId(e.target.value)} 
+            <input
+              type="text"
+              value={patientId}
+              onChange={(e) => setPatientId(e.target.value)}
               className="patient-inline-input"
               title="Click to change Patient ID"
             />
-            <select 
-              value={ageGroup} 
-              onChange={e => setAgeGroup(e.target.value)}
+            <select
+              value={ageGroup}
+              onChange={(e) => setAgeGroup(e.target.value)}
               className="patient-inline-select"
             >
               <option value="NEONATE">Neonate (0–28d)</option>
@@ -276,18 +309,19 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
         <div className="studio-exam-tracker">
           <span className="tracker-label">Exam Progress:</span>
           <div className="tracker-pills">
-            {SITES.map(s => {
+            {SITES.map((s) => {
               const res = siteResults[s.key];
               const isSelected = selectedSiteKey === s.key;
-              const pred = res?.prediction?.predicted_class;
+              const predCode = res ? normalizeSoundCode(res.prediction?.predicted_class) : '';
+              const cssSlug = predCode.toLowerCase().replace(/[^a-z]/g, '');
 
               return (
                 <button
                   key={s.key}
                   type="button"
                   onClick={() => selectSite(s)}
-                  className={`tracker-pill ${isSelected ? 'selected' : ''} ${res ? 'completed' : ''} ${pred?.toLowerCase() || ''}`}
-                  title={`${s.code} - ${s.label}`}
+                  className={`tracker-pill ${isSelected ? 'selected' : ''} ${res ? 'completed' : ''} ${cssSlug}`}
+                  title={`${s.code} - ${s.label}${predCode ? ` (${predCode})` : ''}`}
                 >
                   <span className="pill-code">{s.code}</span>
                   {res && <span className="pill-dot" />}
@@ -298,7 +332,6 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
           <span className="tracker-count">{completedCount}/4 Completed</span>
         </div>
 
-        {/* Generate PDF Button */}
         <button
           type="button"
           disabled={completedCount === 0}
@@ -316,8 +349,8 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                   month: 'long',
                   day: 'numeric',
                   hour: '2-digit',
-                  minute: '2-digit'
-                })
+                  minute: '2-digit',
+                }),
               });
             }
           }}
@@ -328,10 +361,9 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
         </button>
       </div>
 
-      {/* 2. MAIN SPLIT STUDIO: MAP ON LEFT, ACTIVE SPOT ON RIGHT */}
+      {/* 2. MAIN SPLIT STUDIO */}
       <div className="studio-main-grid">
-        
-        {/* LEFT COLUMN: INTERACTIVE CHEST MAP */}
+        {/* LEFT COLUMN: INTERACTIVE CHEST MAP + SYMMETRY */}
         <div className="studio-map-card">
           <div className="map-card-header">
             <div>
@@ -339,7 +371,6 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
               <p className="map-sub">Tap any landmark on the chest to auscultate that position.</p>
             </div>
 
-            {/* View Selector */}
             <div className="map-view-toggle">
               <button
                 type="button"
@@ -358,7 +389,6 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
             </div>
           </div>
 
-          {/* SVG Silhouette with Interactive Hotspots */}
           <div className="map-svg-wrap">
             <svg viewBox="0 0 300 320" className="studio-svg">
               <defs>
@@ -368,21 +398,10 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                 </filter>
               </defs>
 
-              {/* Anatomical Torso Silhouette */}
               <path
-                d="M 150,15 
-                   C 130,15 110,30 85,42
-                   C 70,50 48,80 44,115
-                   C 40,150 48,220 54,285
-                   C 80,295 150,298 150,298
-                   C 150,298 220,295 246,285
-                   C 252,220 260,150 256,115
-                   C 252,80 230,50 215,42
-                   C 190,30 170,15 150,15 Z"
+                d="M 150,15 C 130,15 110,30 85,42 C 70,50 48,80 44,115 C 40,150 48,220 54,285 C 80,295 150,298 150,298 C 150,298 220,295 246,285 C 252,220 260,150 256,115 C 252,80 230,50 215,42 C 190,30 170,15 150,15 Z"
                 className="studio-silhouette"
               />
-
-              {/* Lungs Contour */}
               <path
                 d="M 142,65 C 120,65 92,90 90,140 C 88,190 95,240 136,252 C 142,240 144,180 142,65 Z"
                 className="studio-lung-lobar"
@@ -392,68 +411,44 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                 className="studio-lung-lobar"
               />
 
-              {/* Spine and Rib Guides */}
               <line x1="150" y1="40" x2="150" y2="280" className="studio-rib-guide" strokeDasharray="3 3" />
               <path d="M 100,105 Q 150,120 200,105" className="studio-rib-guide" />
               <path d="M 94,155 Q 150,175 206,155" className="studio-rib-guide" />
               <path d="M 92,205 Q 150,225 208,205" className="studio-rib-guide" />
 
-              {/* Interactive Hotspots for SITES */}
-              {SITES.map(s => {
+              {SITES.map((s) => {
                 const isSelected = selectedSiteKey === s.key;
                 const result = siteResults[s.key];
-                const pred = result?.prediction?.predicted_class;
-                
-                // Color mapping
-                let fillColor = '#9BAEA6'; // gray unrecorded
-                if (pred === 'Normal') fillColor = '#137333'; // green
-                else if (pred === 'Wheezes') fillColor = '#B06000'; // orange
-                else if (pred === 'Crackles') fillColor = '#C5221F'; // red
-                else if (pred === 'Both') fillColor = '#8430CE'; // purple
+                const rawPred = result?.prediction?.predicted_class;
+                const pred = rawPred ? normalizeSoundCode(rawPred) : null;
+
+                let fillColor = '#9BAEA6';
+                if (pred === 'Normal') fillColor = '#137333';
+                else if (pred === 'CAS') fillColor = '#B06000';
+                else if (pred === 'DAS') fillColor = '#C5221F';
+                else if (pred === 'CAS & DAS') fillColor = '#8430CE';
 
                 return (
-                  <g 
-                    key={s.key} 
+                  <g
+                    key={s.key}
                     className={`studio-hotspot ${isSelected ? 'selected' : ''}`}
                     onClick={() => selectSite(s)}
                   >
-                    {/* Pulsing selection halo */}
-                    {isSelected && (
-                      <circle 
-                        cx={s.x} 
-                        cy={s.y} 
-                        r="22" 
-                        className="studio-hotspot-halo" 
-                      />
-                    )}
-
-                    {/* Main hotspot button circle */}
-                    <circle 
-                      cx={s.x} 
-                      cy={s.y} 
-                      r="16" 
+                    {isSelected && <circle cx={s.x} cy={s.y} r="22" className="studio-hotspot-halo" />}
+                    <circle
+                      cx={s.x}
+                      cy={s.y}
+                      r="16"
                       fill={fillColor}
                       stroke="#FFFFFF"
                       strokeWidth="2.5"
                       className="studio-hotspot-circle"
                       filter={isSelected ? 'url(#studio-glow)' : undefined}
                     />
-
-                    {/* Landmark code text (P1, P2...) */}
-                    <text 
-                      x={s.x} 
-                      y={s.y} 
-                      className="studio-hotspot-code"
-                    >
+                    <text x={s.x} y={s.y} className="studio-hotspot-code">
                       {s.code}
                     </text>
-
-                    {/* Landmark Subtext */}
-                    <text 
-                      x={s.x} 
-                      y={s.y + 26} 
-                      className="studio-hotspot-label"
-                    >
+                    <text x={s.x} y={s.y + 26} className="studio-hotspot-label">
                       {pred || s.code}
                     </text>
                   </g>
@@ -462,20 +457,51 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
             </svg>
           </div>
 
-          {/* Quick Legend Bar */}
           <div className="studio-map-legend">
             <span className="legend-chip"><span className="chip-dot normal" /> Normal</span>
-            <span className="legend-chip"><span className="chip-dot wheeze" /> Wheeze</span>
-            <span className="legend-chip"><span className="chip-dot crackle" /> Crackle</span>
-            <span className="legend-chip"><span className="chip-dot both" /> Both</span>
+            <span className="legend-chip"><span className="chip-dot wheeze" /> CAS (Wheeze)</span>
+            <span className="legend-chip"><span className="chip-dot crackle" /> DAS (Crackle)</span>
+            <span className="legend-chip"><span className="chip-dot both" /> CAS &amp; DAS</span>
             <span className="legend-chip"><span className="chip-dot pending" /> Pending</span>
           </div>
+
+          {/* Contralateral Lung Symmetry Strip */}
+          {(p1Code || p3Code || p2Code || p4Code) && (
+            <div className="symmetry-compare-box">
+              <div className="symmetry-title">
+                <GitCompare size={14} className="text-teal" />
+                <span>Contralateral Symmetry Check</span>
+              </div>
+              <div className="symmetry-pairs">
+                <div className="symmetry-pair-row">
+                  <span>Posterior (P1 vs P3):</span>
+                  <strong className="font-mono">
+                    {p1Code || '—'} / {p3Code || '—'}
+                  </strong>
+                  {p1Code && p3Code && (
+                    <span className={`sym-tag ${p1Code === p3Code ? 'sym' : 'asym'}`}>
+                      {p1Code === p3Code ? 'Symmetric' : 'Asymmetric'}
+                    </span>
+                  )}
+                </div>
+                <div className="symmetry-pair-row">
+                  <span>Lateral (P2 vs P4):</span>
+                  <strong className="font-mono">
+                    {p2Code || '—'} / {p4Code || '—'}
+                  </strong>
+                  {p2Code && p4Code && (
+                    <span className={`sym-tag ${p2Code === p4Code ? 'sym' : 'asym'}`}>
+                      {p2Code === p4Code ? 'Symmetric' : 'Asymmetric'}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* RIGHT COLUMN: ACTIVE AUSCULTATION WORKBENCH */}
         <div className="studio-workbench-card">
-          
-          {/* Active Site Header */}
           <div className="workbench-site-header">
             <div className="site-badge-group">
               <span className="site-code-badge">{activeSite.code}</span>
@@ -509,11 +535,31 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
             </div>
           )}
 
-          {/* IF NO RESULT YET: SHOW RECORD / UPLOAD CONTROLS */}
           {!activeResult && !isProcessing && (
             <div className="workbench-capture-box">
-              
-              {/* Dual Tab: Live Microphone vs Upload File */}
+              {/* 1-Click Clinical Sample Presets */}
+              <div className="studio-presets-bar">
+                <div className="studio-presets-head">
+                  <Volume2 size={14} className="text-teal" />
+                  <span>Quick-Test Clinical Lung Sound Presets for {activeSite.code}:</span>
+                </div>
+                <div className="studio-presets-pills">
+                  {CLINICAL_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleLoadSamplePreset(preset)}
+                      className="studio-preset-pill"
+                      title={preset.summary}
+                    >
+                      <span className={`preset-dot-sm dot-${preset.code.toLowerCase().replace(/[^a-z]/g, '')}`} />
+                      <span>{preset.name}</span>
+                      <code className="font-mono">{preset.code}</code>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="auscultation-input-mode-tabs">
                 <button
                   type="button"
@@ -534,17 +580,15 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                 </button>
               </div>
 
-              {/* Live Mode */}
               {inputTab === 'live' && (
                 <div className="live-capture-embed">
-                  <LiveAuscultationRecorder 
+                  <LiveAuscultationRecorder
                     onRecordingComplete={handleProcessAudio}
                     disabled={isProcessing}
                   />
                 </div>
               )}
 
-              {/* Upload Mode */}
               {inputTab === 'upload' && (
                 <div className="upload-capture-embed">
                   <input
@@ -552,7 +596,7 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                     id="studio-file-upload"
                     accept=".wav,.flac,.ogg,.mp3"
                     style={{ display: 'none' }}
-                    onChange={e => {
+                    onChange={(e) => {
                       if (e.target.files?.[0]) handleProcessAudio(e.target.files[0]);
                     }}
                   />
@@ -566,7 +610,6 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
             </div>
           )}
 
-          {/* PROCESSING STATE */}
           {isProcessing && (
             <div className="workbench-analyzing-card">
               <Activity size={32} className="spin text-teal" />
@@ -575,16 +618,13 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
             </div>
           )}
 
-          {/* IF RESULT READY: SHOW INSTANT DIAGNOSIS & EXPLAINABILITY */}
           {activeResult && !isProcessing && (
             <div className="workbench-result-card">
-              
-              {/* Main Classification Pill */}
               <div className="result-headline-row">
                 <div className="result-class-group">
-                  <span className="result-eyebrow">Acoustic Sound Classification:</span>
+                  <span className="result-eyebrow">Acoustic Sound Classification (Model A):</span>
                   <div className="result-badge-row">
-                    <span className={`result-pred-badge ${activeResult.prediction?.predicted_class?.toLowerCase()}`}>
+                    <span className={`result-pred-badge ${activeCode.toLowerCase().replace(/[^a-z]/g, '')}`}>
                       {activeResult.prediction?.predicted_class}
                     </span>
                     <span className="result-conf-pill">
@@ -593,58 +633,50 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                   </div>
                 </div>
 
-                {/* SQI Quality Rating */}
                 {activeResult.sqi && (
                   <div className={`result-sqi-badge ${activeResult.sqi.status.toLowerCase()}`}>
                     <ShieldCheck size={15} />
-                    <span>SQI {activeResult.sqi.score}/100: {activeResult.sqi.label}</span>
+                    <span>SQI {activeResult.sqi.score}/100 ({activeResult.sqi.snrDb} dB SNR)</span>
                   </div>
                 )}
               </div>
 
-              {/* Pediatric Disease Screening */}
               {activeResult.diseasePrediction && (
                 <div className="result-disease-row">
                   <Sparkles size={16} className="text-teal" />
-                  <span>Pediatric Disease Model Screening: </span>
+                  <span>Pediatric Disease Screening (Model B): </span>
                   <strong>{activeResult.diseasePrediction.predicted_disease}</strong>
-                  <span className="disease-conf">({Math.round((activeResult.diseasePrediction.confidence_score || 0) * 100)}% confidence)</span>
+                  <span className="disease-conf">
+                    ({Math.round((activeResult.diseasePrediction.confidence_score || 0) * 100)}% confidence)
+                  </span>
                 </div>
               )}
 
-              {/* Audio Playback Player */}
-              {activeResult.audioUrl && (
+              {/* Fixed AudioPlayer prop: pass `file` */}
+              {activeResult.file && (
                 <div className="result-player-wrap">
-                  <AudioPlayer audioUrl={activeResult.audioUrl} fileName={activeResult.file.name} />
+                  <AudioPlayer file={activeResult.file} />
                 </div>
               )}
 
-              {/* Grad-CAM Heatmap Toggle */}
-              {activeResult.explanation?.gradcam_image_url && (
-                <div className="result-gradcam-wrap">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setShowGradCam(!showGradCam)}
-                  >
-                    <Layers size={14} />
-                    <span>{showGradCam ? 'Hide Grad-CAM Heatmap' : 'View Grad-CAM Saliency Heatmap'}</span>
-                  </button>
+              {/* Interactive Dark-Console Mel-Spectrogram & Grad-CAM Saliency */}
+              <SpectrogramGradCamViewer
+                file={activeResult.file}
+                predictedClass={activeResult.prediction?.predicted_class}
+                explanation={activeResult.explanation}
+                compact
+              />
 
-                  {showGradCam && (
-                    <div className="gradcam-preview-box">
-                      <img 
-                        src={`${API_BASE_URL}${activeResult.explanation.gradcam_image_url}`} 
-                        alt="Grad-CAM Saliency" 
-                        className="gradcam-img"
-                      />
-                      <span className="gradcam-caption">Red/yellow regions highlight frequencies influencing AI prediction.</span>
-                    </div>
-                  )}
-                </div>
-              )}
+              {/* Clinician Sign-Off Form wired to /api/v1/predictions/<id>/assessments/ */}
+              <ClinicianAssessmentPanel
+                predictionId={activeResult.prediction?.id}
+                predictedClass={activeResult.prediction?.predicted_class}
+                initialNotes={clinicianNotes}
+                onSaved={(rec) => {
+                  if (rec?.clinical_notes) setClinicianNotes(rec.clinical_notes);
+                }}
+              />
 
-              {/* Advance to Next Landmark */}
               <div className="result-advance-bar">
                 <button
                   type="button"
@@ -655,12 +687,9 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
                   <ChevronRight size={18} />
                 </button>
               </div>
-
             </div>
           )}
-
         </div>
-
       </div>
 
       {/* 3. MULTI-SITE REGIONAL PULMONARY SYNTHESIS FOOTER */}
@@ -675,17 +704,16 @@ export default function UnifiedAuscultationStudio({ onExportReport, clinicianNam
 
         <div className="synthesis-right">
           <div className="synthesis-notes-inline">
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Add quick clinician notes (e.g. respiratory rate, retractions)..."
               value={clinicianNotes}
-              onChange={e => setClinicianNotes(e.target.value)}
+              onChange={(e) => setClinicianNotes(e.target.value)}
               className="synthesis-notes-input"
             />
           </div>
         </div>
       </div>
-
     </div>
   );
 }

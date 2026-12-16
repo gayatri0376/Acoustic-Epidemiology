@@ -4,18 +4,19 @@ import {
   Users, 
   Clock, 
   ShieldCheck, 
-  Activity, 
-  Sparkles,
-  Layers,
+  BarChart3,
+  BookOpen,
   LayoutDashboard
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import WaveformMotif from '../../components/common/WaveformMotif';
 import UnifiedAuscultationStudio from '../../components/UnifiedAuscultationStudio';
 import ClinicalReportModal from '../../components/ClinicalReportModal';
 import HistorySection from '../../components/HistorySection';
 import AnalysisResults from '../../components/AnalysisResults';
+import EpidemiologyAnalytics from '../../components/EpidemiologyAnalytics';
+import ClinicalCategoriesReference from '../../components/ClinicalCategoriesReference';
+import PipelineOverview from '../../components/PipelineOverview';
 import { useAuth } from '../../context/AuthContext';
 import { 
   fetchRecordings, 
@@ -28,13 +29,14 @@ import {
 
 const NAV = [
   { id: 'studio', label: 'Auscultation Studio', icon: Stethoscope },
+  { id: 'epidemiology', label: 'Epidemiology Analytics', icon: BarChart3 },
   { id: 'history', label: 'Recordings History', icon: Users },
+  { id: 'atlas', label: 'Acoustic Atlas & AI', icon: BookOpen },
   { id: 'registry', label: 'Model Intelligence', icon: LayoutDashboard },
 ];
 
 export default function DoctorDashboard() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   
   const [recordings, setRecordings] = useState([]);
   const [loadingRecordings, setLoadingRecordings] = useState(false);
@@ -46,7 +48,7 @@ export default function DoctorDashboard() {
 
   // Selected past recording for deep inspection
   const [inspectedRecordingData, setInspectedRecordingData] = useState(null);
-  const [isInspecting, setIsInspecting] = useState(false);
+  const [_isInspecting, setIsInspecting] = useState(false);
 
   // Fetch recordings and models on load
   const loadData = async () => {
@@ -136,8 +138,23 @@ export default function DoctorDashboard() {
       <section className="workspace-section-container" data-view="studio" style={{ paddingTop: 0 }}>
         <UnifiedAuscultationStudio 
           clinicianName={user.name}
+          onRecordingSaved={loadData}
           onExportReport={(data) => setReportData(data)}
         />
+      </section>
+
+      {/* EPIDEMIOLOGY ANALYTICS VIEW */}
+      <section className="workspace-section-container" id="epidemiology">
+        <div className="section-title-wrap">
+          <div className="section-badge">
+            <BarChart3 size={14} /> Cohort Surveillance
+          </div>
+          <h2>Pediatric Acoustic Epidemiology Analytics</h2>
+          <p className="section-sub">
+            Population-level respiratory sound prevalence across pediatric age cohorts, thoracic landmarks, and Model B disease screening.
+          </p>
+        </div>
+        <EpidemiologyAnalytics recordings={recordings} />
       </section>
 
       {/* PAST RECORDING INSPECTION (SHOWN ONLY WHEN A DOCTOR SELECTS ONE FROM HISTORY) */}
@@ -154,6 +171,7 @@ export default function DoctorDashboard() {
             recording={inspectedRecordingData.recording}
             explanation={inspectedRecordingData.explanation}
             diseasePrediction={inspectedRecordingData.diseasePrediction}
+            allowClinicianReview
             onReset={() => setInspectedRecordingData(null)}
           />
         </section>
@@ -179,6 +197,13 @@ export default function DoctorDashboard() {
             document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' });
           }}
         />
+      </section>
+
+      {/* ATLAS & PIPELINE VIEW */}
+      <section className="workspace-section-container" id="atlas">
+        <ClinicalCategoriesReference />
+        <div style={{ height: '2rem' }} />
+        <PipelineOverview />
       </section>
 
       {/* 4. AI MODEL REGISTRY & ACCREDITATION */}

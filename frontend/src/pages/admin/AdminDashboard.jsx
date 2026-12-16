@@ -7,21 +7,20 @@ import {
   CheckCircle2, 
   AlertCircle,
   Database,
-  HardDrive,
   RefreshCw,
   ShieldCheck,
-  Activity
+  BarChart3
 } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import WaveformMotif from '../../components/common/WaveformMotif';
-import DataTable, { StatusBadge } from '../../components/common/DataTable';
-import EmptyState from '../../components/common/EmptyState';
+import DataTable from '../../components/common/DataTable';
+import EpidemiologyAnalytics from '../../components/EpidemiologyAnalytics';
 import { useAuth } from '../../context/AuthContext';
 import { checkHealth } from '../../services/authService';
-import { fetchModels, API_BASE_URL } from '../../services/api';
+import { fetchModels, fetchRecordings, API_BASE_URL } from '../../services/api';
 
 const NAV = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'overview', label: 'Overview & Epidemiology', icon: LayoutDashboard },
   { id: 'models', label: 'Model Registry', icon: Cpu },
   { id: 'health', label: 'System Readiness & Probes', icon: Server },
 ];
@@ -30,14 +29,18 @@ export default function AdminDashboard() {
   const { user } = useAuth();
   const [health, setHealth] = useState({ state: 'idle', message: '', readyData: null });
   const [models, setModels] = useState([]);
+  const [recordings, setRecordings] = useState([]);
   const [loadingModels, setLoadingModels] = useState(false);
 
   const loadModels = async () => {
     setLoadingModels(true);
     try {
-      const res = await fetchModels();
+      const [res, recRes] = await Promise.all([fetchModels(), fetchRecordings()]);
       if (res.success && res.data) {
         setModels(Array.isArray(res.data) ? res.data : res.data.results || []);
+      }
+      if (recRes.success && recRes.data) {
+        setRecordings(Array.isArray(recRes.data) ? recRes.data : recRes.data.results || []);
       }
     } catch (e) {
       console.warn('Failed to fetch registered models', e);
@@ -124,9 +127,19 @@ export default function AdminDashboard() {
           <span className="registry-label">Database Subsystem</span>
           <div className="registry-status-val">
             <Database size={15} color="var(--accent-primary)" />
-            <span>{health.readyData?.components?.database?.engine || 'Active Database'}</span>
+            <span>{health.readyData?.components?.database?.engine || 'MySQL 8.0 / Demo Store'}</span>
           </div>
         </div>
+      </section>
+
+      <section className="workspace-section-container" data-view="overview" style={{ paddingTop: 0 }}>
+        <div className="section-title-wrap">
+          <div className="section-badge">
+            <BarChart3 size={14} /> Platform Epidemiological Telemetry
+          </div>
+          <h2>Cohort Screening &amp; Signal Quality Overview</h2>
+        </div>
+        <EpidemiologyAnalytics recordings={recordings} />
       </section>
 
       {/* 3. MODEL REGISTRY */}

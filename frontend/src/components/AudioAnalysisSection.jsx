@@ -14,11 +14,14 @@ import {
   Stethoscope, 
   Activity,
   Mic,
-  Radio
+  Radio,
+  Volume2
 } from 'lucide-react';
 import AudioPlayer from './AudioPlayer';
 import WaveformMotif from './common/WaveformMotif';
 import LiveAuscultationRecorder from './LiveAuscultationRecorder';
+import { CLINICAL_PRESETS } from '../services/demoData';
+import { createSampleAudioFile } from '../utils/acousticEngine';
 import { 
   uploadAudioRecording, 
   requestPrediction, 
@@ -255,6 +258,7 @@ export default function AudioAnalysisSection({
       setCurrentStage('complete');
       if (onAnalysisSuccess) {
         onAnalysisSuccess({
+          file: selectedFile,
           recording,
           prediction,
           diseasePrediction,
@@ -285,7 +289,36 @@ export default function AudioAnalysisSection({
 
       {/* Input Mode Selector (Upload File vs. Live Recording) */}
       {!selectedFile && !isAnalyzing && (
-        <div className="auscultation-input-mode-tabs" role="tablist">
+        <>
+          <div className="studio-presets-bar" style={{ marginBottom: '1rem' }}>
+            <div className="studio-presets-head">
+              <Volume2 size={14} className="text-teal" />
+              <span>Quick-Load Synthesized Pediatric Lung Sound Samples:</span>
+            </div>
+            <div className="studio-presets-pills">
+              {CLINICAL_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={async () => {
+                    const slug = preset.code.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                    const { file } = await createSampleAudioFile(preset.code, 4.2, `sample_${slug}.wav`);
+                    setAnatomicalLocation(preset.site);
+                    setPatientAgeGroup(preset.ageGroup);
+                    handleFileSelection(file);
+                  }}
+                  className="studio-preset-pill"
+                  title={preset.summary}
+                >
+                  <span className={`preset-dot-sm dot-${preset.code.toLowerCase().replace(/[^a-z]/g, '')}`} />
+                  <span>{preset.name}</span>
+                  <code className="font-mono">{preset.code}</code>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="auscultation-input-mode-tabs" role="tablist">
           <button
             type="button"
             role="tab"
@@ -308,7 +341,8 @@ export default function AudioAnalysisSection({
             <span>Live Stethoscope / Mic Recording</span>
             <span className="live-pill">Live Stream</span>
           </button>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Validation Error Banner */}

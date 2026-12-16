@@ -153,7 +153,7 @@ export default function ClinicalReportModal({ reportData, onClose }) {
                         <div className="table-site-sub">{site.location}</div>
                       </td>
                       <td>
-                        <span className={`table-pred-badge ${predClass.toLowerCase()}`}>
+                        <span className={`table-pred-badge ${predClass.toLowerCase().replace(/[^a-z0-9]/g, '')}`}>
                           {predClass}
                         </span>
                       </td>

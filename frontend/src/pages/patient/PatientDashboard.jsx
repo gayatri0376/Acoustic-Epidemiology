@@ -19,7 +19,9 @@ import {
   CalendarDays,
   AudioLines,
   Shield,
-  ArrowUpRight
+  ArrowUpRight,
+  BookOpen,
+  TrendingUp
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout';
@@ -27,13 +29,17 @@ import WaveformMotif from '../../components/common/WaveformMotif';
 import AudioAnalysisSection from '../../components/AudioAnalysisSection';
 import AnalysisResults from '../../components/AnalysisResults';
 import HistorySection from '../../components/HistorySection';
+import ClinicalCategoriesReference from '../../components/ClinicalCategoriesReference';
+import PipelineOverview from '../../components/PipelineOverview';
 import { useAuth } from '../../context/AuthContext';
 import { fetchRecordings, requestPrediction, requestExplanation, requestDiseasePrediction } from '../../services/api';
+import { normalizeSoundCode } from '../../utils/acousticEngine';
 
 const NAV = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'upload', label: 'Submit Recording', icon: Mic },
   { id: 'history', label: 'My Recordings History', icon: ClipboardList },
+  { id: 'atlas', label: 'Sound Atlas & AI', icon: BookOpen },
   { id: 'profile', label: 'My Account', icon: UserRound },
 ];
 
@@ -231,10 +237,66 @@ export default function PatientDashboard() {
               recording={analysisData.recording}
               explanation={analysisData.explanation}
               diseasePrediction={analysisData.diseasePrediction}
+              file={analysisData.file}
               onReset={() => setAnalysisData(null)}
             />
           </div>
         )}
+      </section>
+
+      {/* LONGITUDINAL RECOVERY TIMELINE (VISIBLE ON OVERVIEW & HISTORY) */}
+      {recordings.length > 0 && (
+        <section className="workspace-section-container" data-view="overview" style={{ paddingTop: 0 }}>
+          <div className="recovery-timeline-card">
+            <div className="recovery-timeline-head">
+              <div>
+                <div className="section-badge">
+                  <TrendingUp size={14} /> Longitudinal Acoustic Recovery
+                </div>
+                <h3>Respiratory Trend Across Submissions</h3>
+              </div>
+              <span className="font-mono text-secondary" style={{ fontSize: '0.8rem' }}>
+                {recordings.length} checkpoints recorded
+              </span>
+            </div>
+
+            <div className="recovery-timeline-track">
+              {[...recordings]
+                .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0))
+                .slice(-5)
+                .map((rec) => {
+                  const code = normalizeSoundCode(rec.latest_prediction?.predicted_class || 'Normal');
+                  const slug = code.toLowerCase().replace(/[^a-z]/g, '');
+                  const conf = rec.latest_prediction?.confidence_score
+                    ? `${Math.round(rec.latest_prediction.confidence_score * 100)}%`
+                    : '—';
+                  const dt = rec.created_at
+                    ? new Date(rec.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                    : 'Recent';
+                  return (
+                    <button
+                      key={rec.id}
+                      type="button"
+                      className="recovery-node-card"
+                      onClick={() => handleInspectRecording(rec)}
+                    >
+                      <span className="recovery-date font-mono">{dt}</span>
+                      <span className={`recovery-class-pill cat-${slug}`}>{code}</span>
+                      <span className="recovery-file">{rec.original_filename}</span>
+                      <span className="recovery-conf font-mono">{conf} conf.</span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* SOUND ATLAS & PIPELINE VIEW */}
+      <section className="workspace-section-container" id="atlas">
+        <ClinicalCategoriesReference />
+        <div style={{ height: '2rem' }} />
+        <PipelineOverview />
       </section>
 
       {/* 4. HISTORY SECTION */}

@@ -3934,3 +3934,874 @@
 
 
 
+
+/* ==========================================================================
+   ACOUSTIC CONSOLE, PRESETS, SYMMETRY, EPIDEMIOLOGY & ATLAS ENHANCEMENTS
+   ========================================================================== */
+
+/* 1. Dark Obsidian Spectrogram & Grad-CAM Console */
+.acoustic-console-card {
+  background: linear-gradient(160deg, #091220 0%, #0d1a2d 100%);
+  border: 1px solid rgba(45, 212, 191, 0.25);
+  border-radius: var(--radius-lg, 14px);
+  padding: 16px;
+  color: #f8fafc;
+  box-shadow: 0 12px 28px rgba(10, 19, 34, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.acoustic-console-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.console-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.console-accent-icon {
+  color: #2dd4bf;
+  flex-shrink: 0;
+}
+
+.console-title-wrap h4 {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #f8fafc;
+}
+
+.console-title-wrap span {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.console-title-wrap strong {
+  color: #5eead4;
+}
+
+.console-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.console-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(45, 212, 191, 0.14);
+  color: #5eead4;
+  border: 1px solid rgba(45, 212, 191, 0.3);
+}
+
+.console-expand-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.console-expand-btn:hover {
+  border-color: #2dd4bf;
+  color: #ffffff;
+}
+
+.console-canvas-stage {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #070e1a;
+}
+
+.console-base-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.console-overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.console-controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: rgba(7, 14, 26, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.console-slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.console-slider-label strong {
+  color: #5eead4;
+}
+
+.console-alpha-slider {
+  flex: 1;
+  min-width: 130px;
+  accent-color: #2dd4bf;
+  cursor: pointer;
+}
+
+.console-band-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.band-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.band-low { background: #3b82f6; }
+.band-high { background: #ef4444; }
+
+.console-server-artifact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(7, 14, 26, 0.75);
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(45, 212, 191, 0.25);
+}
+
+.console-server-artifact img {
+  max-height: 180px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.console-server-artifact span {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.acoustic-modal {
+  max-width: 860px;
+  width: 95vw;
+}
+
+/* 2. Quick-Load Sample Lung Sound Presets */
+.studio-presets-bar {
+  background-color: var(--bg-sage-subtle, #f0f6f2);
+  border: 1px solid var(--border-accent, #b8d3c8);
+  border-radius: var(--radius-md, 10px);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-presets-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary, #243631);
+}
+
+.studio-presets-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.studio-preset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default, #e4eae5);
+  background: #ffffff;
+  color: var(--text-primary, #243631);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.studio-preset-pill:hover {
+  border-color: var(--accent-primary, #247c78);
+  background: var(--bg-sage, #e5efe9);
+  transform: translateY(-1px);
+}
+
+.studio-preset-pill code {
+  font-size: 0.68rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-muted, #f1f5f2);
+  color: var(--text-secondary, #516660);
+}
+
+.preset-dot-sm {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dot-normal { background: #137333; }
+.dot-cas { background: #b06000; }
+.dot-das { background: #c5221f; }
+.dot-casdas { background: #8430ce; }
+
+/* Canonical class color pills */
+.result-pred-badge.cas { background: #fef7e0; color: #b06000; border: 1px solid #f6dfb8; }
+.result-pred-badge.das { background: #fdf2f0; color: #c5221f; border: 1px solid #f7d0d0; }
+.result-pred-badge.casdas { background: #f3e8ff; color: #8430ce; border: 1px solid #d8b4fe; }
+.result-pred-badge.normal { background: #e6f4ea; color: #137333; border: 1px solid #c1e6d4; }
+
+.tracker-pill.completed.cas { border-color: #b06000; }
+.tracker-pill.completed.das { border-color: #c5221f; }
+.tracker-pill.completed.casdas { border-color: #8430ce; }
+.tracker-pill.completed.normal { border-color: #137333; }
+
+/* 3. Symmetry Comparison Box */
+.symmetry-compare-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-main, #f8faf7);
+  border: 1px solid var(--border-default, #e4eae5);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.symmetry-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.symmetry-pairs {
+  display: grid;
+  gap: 5px;
+}
+
+.symmetry-pair-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.sym-tag {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.sym-tag.sym { background: #e6f4ea; color: #137333; }
+.sym-tag.asym { background: #fef7e0; color: #b06000; }
+
+/* 4. Clinician Assessment Panel */
+.clinician-assessment-panel {
+  background: var(--bg-main, #f8faf7);
+  border: 1px solid var(--border-accent, #b8d3c8);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.assessment-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.assessment-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.assessment-title-group h4 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.assessment-title-group span {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.assessment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.assessment-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.assessment-field label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.assessment-field .meta-select,
+.assessment-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-default, #e4eae5);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+}
+
+.assessment-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+/* 5. Epidemiology Analytics Dashboard */
+.epi-analytics-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.epi-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.epi-kpi-card {
+  background: #ffffff;
+  border: 1px solid var(--border-default, #e4eae5);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.epi-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.epi-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.epi-kpi-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.epi-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 18px;
+}
+
+.epi-chart-card {
+  background: #ffffff;
+  border: 1px solid var(--border-default, #e4eae5);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.epi-chart-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.epi-chart-header h4 {
+  margin: 0 0 3px;
+  font-size: 1rem;
+}
+
+.epi-chart-header p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.epi-legend-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.epi-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.epi-leg i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.epi-leg .dot-normal { background: #16a34a; }
+.epi-leg .dot-cas { background: #d97706; }
+.epi-leg .dot-das { background: #dc2626; }
+.epi-leg .dot-both { background: #7c3aed; }
+
+.epi-cohort-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.epi-cohort-row {
+  display: grid;
+  grid-template-columns: 112px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+}
+
+.epi-cohort-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.epi-bar-track {
+  height: 16px;
+  background: var(--bg-muted, #f1f5f2);
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.epi-bar-stack {
+  height: 100%;
+  display: flex;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.seg-normal { background: #16a34a; }
+.seg-cas { background: #d97706; }
+.seg-das { background: #dc2626; }
+.seg-both { background: #7c3aed; }
+
+.epi-empty-bar {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  padding-left: 8px;
+}
+
+.epi-cohort-count {
+  text-align: right;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.epi-site-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.epi-site-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.epi-site-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+}
+
+.epi-site-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-muted, #f1f5f2);
+  overflow: hidden;
+}
+
+.epi-site-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #247c78, #d97706);
+}
+
+.epi-disease-summary {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.epi-disease-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.epi-disease-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.epi-disease-pill {
+  background: var(--bg-main, #f8faf7);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.epi-disease-pill span {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.epi-disease-pill strong {
+  font-size: 1.15rem;
+  color: var(--text-primary);
+}
+
+/* 6. Longitudinal Recovery Timeline (Patient Portal) */
+.recovery-timeline-card {
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+}
+
+.recovery-timeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.recovery-timeline-head h3 {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+}
+
+.recovery-timeline-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+}
+
+.recovery-node-card {
+  text-align: left;
+  background: var(--bg-main);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.recovery-node-card:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-sage-subtle);
+  transform: translateY(-2px);
+}
+
+.recovery-date {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.recovery-class-pill,
+.atlas-code-pill {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.cat-normal { background: #e6f4ea; color: #137333; }
+.cat-cas { background: #fef7e0; color: #b06000; }
+.cat-das { background: #fdf2f0; color: #c5221f; }
+.cat-cas-das,
+.cat-casdas { background: #f3e8ff; color: #8430ce; }
+
+.recovery-file {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recovery-conf {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* 7. SPRSound Acoustic Atlas & Interactive Pipeline */
+.atlas-page-shell {
+  min-height: 100vh;
+  background: var(--bg-main);
+}
+
+.atlas-page-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.atlas-categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.atlas-category-card {
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-xs);
+  transition: all 200ms ease;
+}
+
+.atlas-category-card.playing {
+  border-color: var(--accent-primary);
+  box-shadow: 0 8px 24px rgba(36, 124, 120, 0.14);
+}
+
+.atlas-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.atlas-sound-type {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.atlas-card-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.atlas-card-short {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.atlas-specs-box {
+  background: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 4px;
+}
+
+.atlas-spec-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+}
+
+.atlas-spec-row span { color: var(--text-muted); }
+.atlas-spec-row strong { color: var(--text-primary); }
+
+.atlas-card-clinical {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.atlas-play-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.pipeline-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.pipeline-stage-card {
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.pipeline-stage-card:hover,
+.pipeline-stage-card.active {
+  border-color: var(--accent-primary);
+  background: var(--bg-sage-subtle);
+  transform: translateY(-2px);
+}
+
+.pipeline-stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.pipeline-step-num {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.pipeline-stage-badge {
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+
+.pipeline-stage-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--bg-sage);
+  color: var(--accent-primary);
+  display: grid;
+  place-items: center;
+}
+
+.pipeline-stage-card h3 {
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.pipeline-stage-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.pipeline-stage-card p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.pipeline-detail-banner {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #0b1424;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+
+.detail-step-pill {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}

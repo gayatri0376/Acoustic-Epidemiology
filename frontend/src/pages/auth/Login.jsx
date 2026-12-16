@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { 
   Eye, 
   EyeOff, 
@@ -16,7 +16,11 @@ import {
   Sparkles,
   ShieldAlert,
   LogIn,
-  UserPlus
+  UserPlus,
+  BookOpen,
+  ArrowRight,
+  Stethoscope,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_HOME } from '../../config/config';
@@ -222,6 +226,12 @@ export default function Login({ initialMode = 'login' }) {
               Investigational research decision-support aid. AI predictions do not constitute a medical diagnosis and do not replace licensed clinical judgement.
             </span>
           </div>
+
+          <Link to="/atlas" className="auth-explore-atlas-link">
+            <BookOpen size={16} />
+            <span>Explore SPRSound Acoustic Atlas &amp; 2D-CNN Pipeline</span>
+            <ArrowRight size={15} />
+          </Link>
         </div>
       </section>
 
@@ -273,7 +283,12 @@ export default function Login({ initialMode = 'login' }) {
               {/* Quick Demo Logins */}
               <div className="quick-access-box" role="note">
                 <div className="quick-access-title">
-                  <FlaskConical size={14} /> One-Click Demo Sign In (Password: <code>SecurePassword123!</code>)
+                  <span className="quick-access-label">
+                    <FlaskConical size={14} /> One-Click Demo Sign In
+                  </span>
+                  <span className="quick-access-pw">
+                    Password: <code>SecurePassword123!</code>
+                  </span>
                 </div>
                 <div className="quick-access-pills">
                   <button 
@@ -282,7 +297,7 @@ export default function Login({ initialMode = 'login' }) {
                     onClick={() => handleQuickDemoSignIn('doctor@example.com')}
                     className="quick-fill-pill"
                   >
-                    Doctor
+                    <Stethoscope size={13} /> Doctor
                   </button>
                   <button 
                     type="button" 
@@ -290,7 +305,7 @@ export default function Login({ initialMode = 'login' }) {
                     onClick={() => handleQuickDemoSignIn('patient@example.com')}
                     className="quick-fill-pill"
                   >
-                    Patient
+                    <UserRound size={13} /> Patient
                   </button>
                   <button 
                     type="button" 
@@ -298,7 +313,7 @@ export default function Login({ initialMode = 'login' }) {
                     onClick={() => handleQuickDemoSignIn('admin@example.com')}
                     className="quick-fill-pill"
                   >
-                    Admin
+                    <ShieldCheck size={13} /> Admin
                   </button>
                 </div>
               </div>

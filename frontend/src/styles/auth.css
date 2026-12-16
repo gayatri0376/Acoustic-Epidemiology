@@ -12,7 +12,10 @@
 
 /* --- Left Editorial Showcase Panel --- */
 .auth-brand-showcase {
-  background-color: var(--bg-surface);
+  background:
+    radial-gradient(circle at 12% 10%, rgba(36, 124, 120, 0.08) 0%, transparent 48%),
+    radial-gradient(circle at 88% 88%, rgba(113, 151, 138, 0.12) 0%, transparent 45%),
+    var(--bg-surface);
   border-right: 1px solid var(--border-default);
   padding: clamp(36px, 5vw, 64px) clamp(28px, 5vw, 72px);
   display: flex;
@@ -156,46 +159,85 @@
   color: var(--text-secondary);
 }
 
+.auth-explore-atlas-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-sage-subtle);
+  border: 1px solid var(--border-accent);
+  color: var(--accent-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.auth-explore-atlas-link:hover {
+  background-color: var(--bg-sage);
+  transform: translateY(-1px);
+}
+
 /* --- Quick Access Demo Box --- */
 .quick-access-box {
   background-color: var(--bg-sage-subtle);
   border: 1px solid var(--border-accent);
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .quick-access-title {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--accent-primary);
+}
+
+.quick-access-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quick-access-pw {
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
 .quick-access-title code {
   font-family: var(--font-mono);
   background-color: var(--bg-surface);
-  padding: 1px 5px;
-  border-radius: 3px;
+  color: var(--text-primary);
+  padding: 2px 6px;
+  border-radius: 4px;
   border: 1px solid var(--border-default);
 }
 
 .quick-access-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
 
 .quick-fill-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-default);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
   color: var(--text-primary);
-  padding: 4px 8px;
+  padding: 6px 10px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all var(--transition-fast);
